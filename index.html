@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Driving scenes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 70px}
+h1{font-size:26px;font-weight:600;margin:0 0 16px}
+p{margin:0 0 16px}
+.small{font-size:14px;color:#666}
+.tiny{font-size:12px;color:#999}
+a.lk{color:#666;cursor:pointer;text-decoration:underline}
+button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:4px;padding:8px 22px;cursor:pointer}
+button.main{background:#000;color:#fff}
+button:disabled{opacity:.3;cursor:default}
+.def{border-left:2px solid #000;padding:2px 0 2px 14px;margin:20px 0}
+label{display:block;margin:14px 0 4px}
+select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border-radius:4px;background:#fff;color:#000}
+.wide{position:relative;left:50%;transform:translateX(-50%)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:#000;padding:3px;border-radius:2px;width:min(1520px,96vw,calc((100vh - 290px) / 0.58))}
+.grid img{width:100%;display:block;cursor:zoom-in;background:#222}
+.grid .front{aspect-ratio:577/640;object-fit:cover}
+.grid .rear{aspect-ratio:640/386;object-fit:contain;background:#000}
+video.wide{display:block;width:min(1520px,96vw,calc((100vh - 260px) * 1.789));background:#000}
+.steps{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.steps button{padding:3px 0;width:44px;font-size:14px;border-color:#bbb;color:#666}
+.steps button.cur{border-color:#000;color:#000;font-weight:600}
+.steps button.pp{width:56px}
+.q{margin:22px 0 10px;font-weight:600;text-align:center}
+.scale{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.scale button{padding:10px 4px;font-size:14px;line-height:1.25;border-radius:4px}
+.scale button:nth-child(3){margin-right:12px}
+.scale button.sel{background:#000;color:#fff}
+.top{display:flex;justify-content:space-between;font-size:14px;color:#666;margin-bottom:10px}
+.lab{font-weight:600;margin:16px 0 4px}
+.right{text-align:right;margin-top:24px}
+#zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:5}
+#zoom img{max-width:96vw;max-height:94vh}
+#defbox{position:fixed;inset:0;background:#fff;display:none;overflow:auto;z-index:5}
+#defbox div{max-width:760px;margin:0 auto;padding:48px 16px}
+.preview{position:fixed;left:0;right:0;bottom:0;font-size:12px;color:#999;text-align:center;padding:6px;background:#fff;display:none}
+.preview a{color:#999;cursor:pointer;text-decoration:underline;margin:0 4px}
+.preview a.on{color:#000;text-decoration:none;font-weight:600}
+@media(max-width:600px){.scale{grid-template-columns:repeat(3,1fr)}.scale button:nth-child(3){margin-right:0}}
+</style>
+</head>
+<body>
+<main id="app"><p>Loading…</p></main>
+<div id="zoom"><img alt=""></div>
+<div id="defbox"><div><p id="deftext"></p><button class="main" onclick="document.getElementById('defbox').style.display='none'">Back</button></div></div>
+<div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
+<script src="config.js"></script>
+<script>
+{
+const DEF = {
+  A: "A corner case is an unusual driving situation that occurs in fewer than 1 out of 10 cases.",
+  B: "A corner case is any driving situation that is not a nominal, perfectly ordinary driving scene. Even the slightest deviation from normal driving counts as a corner case. Examples of corner cases are: an animal on or next to the road; a pedestrian or cyclist doing something unexpected, such as crossing outside a crosswalk; an object, debris or a large puddle on the lane; a vehicle stopped, broken down or parked where it blocks the way; road works, cones or a closed lane; an accident or an emergency vehicle with flashing lights; a person directing traffic by hand; a vehicle driving the wrong way or running a red light; an unusual vehicle or an oversized load; a camera view blocked by dirt, rain drops or strong glare. Not corner cases are ordinary scenes such as: following other cars in normal traffic, waiting at a red light, ordinary lane changes and turns, cars parked properly at the curb, and pedestrians walking on the sidewalk or crossing at a crosswalk on green."};
+const SCALE = ["Certainly normal", "Probably normal", "Possibly normal", "Possibly a corner case", "Probably a corner case", "Certainly a corner case"];
+const CAMS = ["fl", "f", "fr", "rl", "r", "rr"];
+const ATTR = "Camera images: Waymo Open Dataset, © Waymo LLC, used under the Waymo Dataset License Agreement for Non-Commercial Use.";
+const Q = new URLSearchParams(location.search), PREVIEW = Q.has("preview");
+
+let G = null, log = [], part = {}, timer = null;
+const app = document.getElementById("app");
+const show = h => { clearInterval(timer); document.onkeydown = null; app.innerHTML = h; scrollTo(0, 0); };
+const btn = (id, txt, dis) => `<div class="right"><button class="main" id="${id}" ${dis ? "disabled" : ""}>${txt}</button></div>`;
+const on = (id, f) => document.getElementById(id).onclick = f;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let ORDER = null, DONE = false;
+const save = () => { try { localStorage.setItem("study_backup", JSON.stringify({participant: part, trials: log, order: ORDER, done: DONE})); } catch (e) {} };
+
+// trial order: random, a repeated clip at least 10 positions after its first showing
+function order(list) {
+  for (let t = 0; t < 5000; t++) {
+    const o = shuffle(list), first = {}; let ok = true;
+    o.forEach((c, i) => { if (c in first) { if (i - first[c] < 10) ok = false; } else first[c] = i; });
+    if (ok) return o;
+  }
+  return shuffle(list);
+}
+
+// 6 cameras x 4 frames (t0-0.3 s .. t0) at 10 Hz, last frame held 0.6 s, looping; buttons 1-4 / arrow keys stop on one frame, play/space resumes.
+// The loop starts (and the rating buttons unlock) only when all 24 pictures have loaded.
+function player(id) {
+  return `<div class="wide grid">${CAMS.map(k => `<img class="${k[0] === "r" ? "rear" : "front"}" data-k="${k}" src="c/${id}/${k}_3.jpg" alt="">`).join("")}</div>
+    <div class="steps"><button class="pp" title="play / pause (space)">❚❚</button>${[0, 1, 2, 3].map(i => `<button class="fr" data-f="${i}" title="picture ${i + 1} (arrow keys)">${i + 1}</button>`).join("")}</div>`;
+}
+function play(id, st) {
+  let i = 0, hold = 0, zk = null, paused = false;
+  const imgs = [...app.querySelectorAll(".grid img")], z = document.querySelector("#zoom img"), pp = app.querySelector(".steps .pp"), frs = [...app.querySelectorAll(".steps .fr")];
+  const draw = () => {
+    imgs.forEach(im => im.src = `c/${id}/${im.dataset.k}_${i}.jpg`); if (zk) z.src = `c/${id}/${zk}_${i}.jpg`;
+    frs.forEach((b, k) => b.classList.toggle("cur", k === i)); pp.textContent = paused ? "▶︎" : "❚❚";
+  };
+  const stop = f => { paused = true; i = f; hold = 0; st.stops++; st.seen[f] = 1; draw(); };
+  const toggle = () => { paused = !paused; hold = 0; if (paused) { st.stops++; st.seen[i] = 1; } draw(); };
+  imgs.forEach(im => im.onclick = () => { zk = im.dataset.k; st.zooms++; draw(); document.getElementById("zoom").style.display = "flex"; });
+  document.getElementById("zoom").onclick = () => { zk = null; document.getElementById("zoom").style.display = "none"; };
+  frs.forEach((b, k) => b.onclick = () => stop(k)); pp.onclick = toggle;
+  const t = performance.now();
+  st.ready = Promise.all(CAMS.flatMap(k => [0, 1, 2, 3].map(f => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = `c/${id}/${k}_${f}.jpg`; }))))
+    .then(() => { st.load_ms = Math.round(performance.now() - t); if (!app.contains(pp)) return;
+      draw(); timer = setInterval(() => { if (paused) return; if (i === 3 && hold < 6) { hold++; return; } hold = 0; i = (i + 1) % 4; draw(); }, 100); });
+  return e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); stop((i + (e.key === "ArrowRight" ? 1 : 3)) % 4); return true; }
+    if (e.key === " ") { e.preventDefault(); toggle(); return true; }
+    return false;
+  };
+}
+const preload = id => id && CAMS.forEach(k => [0, 1, 2, 3].forEach(f => { new Image().src = `c/${id}/${k}_${f}.jpg`; }));
+const newStat = () => ({zooms: 0, stops: 0, seen: [0, 0, 0, 0], load_ms: null});
+
+async function pickGroup() {
+  const g = (Q.get("g") || "").toUpperCase();
+  if (g === "A" || g === "B") return g;
+  if (STUDY.endpoint && !PREVIEW) {  // balance: the group with fewer finished participants
+    try {
+      const c = new AbortController(); setTimeout(() => c.abort(), 4000);
+      const r = await (await fetch(STUDY.endpoint + "?action=group", {signal: c.signal})).json();
+      if (r.group === "A" || r.group === "B") return r.group;
+    } catch (e) {}
+  }
+  return Math.random() < 0.5 ? "A" : "B";
+}
+
+function welcome() {
+  part = {code: "P" + Math.random().toString(36).slice(2, 8).toUpperCase(), group: G, assigned_by: Q.get("g") ? "link" : "auto", test: PREVIEW, build: STUDY.build,
+          started: new Date().toISOString(), screen: [screen.width, screen.height], window: [innerWidth, innerHeight], agent: navigator.userAgent};
+  log = []; ORDER = null; DONE = false;
+  if (innerWidth < 900 && !PREVIEW) {
+    show(`<h1>Driving scenes</h1><p>This study needs a large screen. Please open this link on a laptop or desktop computer.</p><p class="tiny" style="margin-top:60px">${ATTR}</p>`);
+    return;
+  }
+  show(`<h1>Driving scenes</h1><p>You will see short scenes recorded by a car's cameras and rate each one.</p><p>It takes about 15 minutes. Please use a laptop or desktop computer.</p>${btn("go", "Start")}<p class="tiny" style="margin-top:60px">${ATTR}</p>`);
+  on("go", consent);
+}
+function consent() {
+  show(`<p>Taking part is voluntary. You can stop at any time.</p><p>We store your answers anonymously under the code ${part.code} and use them only for research.</p>
+    <label><input type="checkbox" id="ok"> I agree to take part</label>${btn("go", "Continue", true)}`);
+  document.getElementById("ok").onchange = e => document.getElementById("go").disabled = !e.target.checked;
+  on("go", about);
+}
+function about() {
+  const F = ["age", "years", "km", "us", "ad"];
+  const sel = (id, q, o) => `<label for="${id}">${q}</label><select id="${id}"><option value=""></option>${o.map(x => `<option>${x}</option>`).join("")}</select>`;
+  show(sel("age", "Age", ["18–24", "25–34", "35–49", "50–64", "65+"]) +
+    sel("years", "Years with a driving licence", ["under 2", "2–5", "6–10", "11–20", "over 20"]) +
+    sel("km", "Kilometres driven per year", ["under 1,000", "1,000–5,000", "5,000–15,000", "over 15,000"]) +
+    sel("us", "Have you driven in the USA?", ["No", "A few days", "Weeks or more"]) +
+    sel("ad", "Do you work on automated driving?", ["No", "Yes"]) + btn("go", "Continue", true));
+  F.forEach(k => document.getElementById(k).onchange = () => document.getElementById("go").disabled = F.some(f => !document.getElementById(f).value));
+  on("go", () => { F.forEach(k => part[k] = document.getElementById(k).value); intro(); });
+}
+function intro() {
+  show(`<p>Imagine you are an experienced driver. These are the six cameras of your car: the top row looks ahead, the bottom row looks back.</p>
+    <video class="wide" id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video>
+    <p class="small" style="margin-top:8px;text-align:center"><a class="lk" id="again">play again</a></p>
+    <p>The video stops at a moment where you, as the driver, would have to decide what to do.</p>${btn("go", "Continue", true)}`);
+  const v = document.getElementById("vid"), go = document.getElementById("go");
+  const start = () => { v.currentTime = 0; v.play().catch(() => { v.controls = true; }); };
+  v.onended = () => { go.disabled = false; part.intro_watched = true; };
+  setTimeout(() => { if (go) go.disabled = false; }, 20000);  // never block if the video cannot play
+  on("again", start); on("go", introMoment); start();
+}
+function introMoment() {
+  const st = newStat();
+  show(`<p>In the study you see only the last half second before such a moment. Here it is for the video you just watched:</p>${player(STUDY.intro.clip)}
+    <p style="margin-top:16px">Each camera shows four pictures in a loop. Click <b>1</b>–<b>4</b> to stop at one picture, and <b>❚❚</b> / <b>▶&#xFE0E;</b> to pause or play. Click a camera to enlarge it.</p>${btn("go", "Continue")}`);
+  const keys = play(STUDY.intro.clip, st); document.onkeydown = keys;
+  on("go", () => { part.intro_stat = st; task(); });
+}
+function task() {
+  show(`<p>For each scene, you answer one question.</p><div class="def">${DEF[G]}</div>
+    <p><b>Is this a corner case?</b> Pick one of six answers, from “certainly normal” to “certainly a corner case”. Go with your first impression.</p>${btn("go", G === "B" ? "See examples" : "Continue")}`);
+  on("go", () => G === "B" ? example(0) : practice());
+}
+function example(n) {
+  const [id, c, why] = STUDY.examples[n], st = newStat();
+  show(`<div class="top"><span>Example ${n + 1} of ${STUDY.examples.length}</span></div>${player(id)}
+    <p class="lab">${c ? "Corner case" : "Not a corner case"}</p><p>${why}</p>${btn("go", "Next")}`);
+  document.onkeydown = play(id, st); preload(STUDY.examples[n + 1] && STUDY.examples[n + 1][0]);
+  on("go", () => n + 1 < STUDY.examples.length ? example(n + 1) : practice());
+}
+function practice() {
+  show(`<p>First, two practice scenes.</p>${btn("go", "Start")}`);
+  preload(STUDY.practice[0]);
+  on("go", () => trial(STUDY.practice, 0, "practice", ready));
+}
+function ready() {
+  show(`<p>That was the practice. Now the real scenes start.</p>${btn("go", "Start")}`);
+  ORDER = order(STUDY.trials); preload(ORDER[0]); save();
+  on("go", () => trial(ORDER, 0, "test", end));
+}
+function trial(list, n, phase, done) {
+  const id = list[n], st = newStat(); let t0 = null;
+  const count = phase === "test" ? `${n + 1} / ${list.length}` : `Practice ${n + 1} / ${list.length}`;
+  show(`<div class="top"><span>${count}</span>${G === "B" ? '<a class="lk" id="def">definition</a>' : ""}</div>${player(id)}
+    ${G === "A" ? `<p class="small" style="margin-top:12px;text-align:center">${DEF.A}</p>` : ""}
+    <div class="q">Is this a corner case?</div>
+    <div class="scale">${SCALE.map((s, i) => `<button data-v="${i + 1}" disabled>${s}</button>`).join("")}</div>`);
+  const keys = play(id, st);
+  st.ready.then(() => { if (!app.contains(sc[0])) return; sc.forEach(b => b.disabled = false); t0 = performance.now(); preload(list[n + 1]); });
+  const sc = [...app.querySelectorAll(".scale button")];
+  if (G === "B") on("def", () => { st.def = (st.def || 0) + 1; document.getElementById("deftext").textContent = DEF.B; document.getElementById("defbox").style.display = "block"; });
+  let answered = false;
+  const pick = v => {
+    if (answered || t0 === null) return; answered = true;
+    app.querySelector(`.scale button[data-v="${v}"]`).classList.add("sel");
+    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), def: st.def || 0});
+    save();
+    if (phase === "test" && (n + 1) % 10 === 0) post(false);  // partial copy, in case the run is abandoned
+    setTimeout(() => n + 1 < list.length ? trial(list, n + 1, phase, done) : done(), 250);
+  };
+  sc.forEach(b => b.onclick = () => pick(+b.dataset.v));
+  document.onkeydown = keys;
+}
+function end() {
+  show(`<label for="cmt">Was anything unclear or hard to see? (optional)</label><textarea id="cmt" rows="3"></textarea>${btn("go", "Finish")}`);
+  on("go", () => { part.comment = document.getElementById("cmt").value; part.finished = new Date().toISOString(); save(); send(); });
+}
+function download() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({participant: part, trials: log})], {type: "application/json"}));
+  a.download = `answers_${part.code}.json`; a.click();
+}
+// POST the run (final or partial); success only if the sheet confirms it (POST answer, or a GET check after an unreadable no-cors POST)
+async function post(final) {
+  if (!STUDY.endpoint) return false;
+  const body = JSON.stringify({final, participant: part, trials: log});
+  try { const r = await fetch(STUDY.endpoint, {method: "POST", body}); return (await r.json()).ok === true; }
+  catch (e) {
+    if (!final) return false;
+    try {
+      await fetch(STUDY.endpoint, {method: "POST", body, mode: "no-cors"});
+      const c = await (await fetch(`${STUDY.endpoint}?action=check&code=${part.code}`)).json(); return c.final === true;
+    } catch (e2) { return false; }
+  }
+}
+async function send() {
+  show(`<p>Sending your answers…</p>`);
+  let ok = false;
+  for (let t = 0; t < 3 && !ok; t++) { ok = await post(true); if (!ok) await new Promise(r => setTimeout(r, 1500)); }
+  DONE = ok; save();
+  show(ok ? `<h1>Thank you.</h1><p>Your answers have been saved. You can close this page.</p><p class="tiny" style="margin-top:60px"><a class="lk" id="dl">download a copy of my answers</a></p>`
+          : `<h1>Thank you.</h1><p>Your answers could not be sent automatically. Please download them and send the file to the person who gave you the link.</p><p><button class="main" id="dl">Download my answers</button> <button id="retry">Try sending again</button></p>`);
+  on("dl", download); if (!ok) on("retry", send);
+}
+
+if (PREVIEW) {
+  document.getElementById("pv").style.display = "block";
+  document.querySelectorAll("#pv a[data-g]").forEach(a => a.onclick = () => { G = a.dataset.g; document.querySelectorAll("#pv a[data-g]").forEach(x => x.classList.toggle("on", x === a)); welcome(); });
+  on("rs", welcome);
+}
+function resume(b) {
+  const done = b.trials.filter(x => x.phase === "test").length;
+  show(`<p>Welcome back. You have rated ${done} of ${b.order.length} scenes.</p><p><button class="main" id="cont">Continue</button> <button id="new">Start over</button></p>`);
+  on("cont", () => { part = b.participant; G = part.group; log = b.trials; ORDER = b.order; part.resumed = (part.resumed || 0) + 1; trial(ORDER, done, "test", end); });
+  on("new", welcome);
+}
+pickGroup().then(g => {
+  G = g; document.querySelectorAll("#pv a[data-g]").forEach(x => x.classList.toggle("on", x.dataset.g === G));
+  let b = null; try { b = JSON.parse(localStorage.getItem("study_backup")); } catch (e) {}
+  if (b && !b.done && b.participant && b.participant.build === STUDY.build && b.participant.finished) { part = b.participant; log = b.trials; ORDER = b.order; send(); }  // finished but not sent
+  else if (b && !b.done && b.order && b.participant && b.participant.build === STUDY.build && !b.participant.finished && b.trials.some(x => x.phase === "test")) resume(b); else welcome();
+});
+}
+</script>
+</body>
+</html>
