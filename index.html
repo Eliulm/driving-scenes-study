@@ -31,6 +31,8 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 .grid .rear{aspect-ratio:640/386;object-fit:contain;background:#000}
 .vid{width:min(1520px,96vw,calc((100vh - 260px) * 1.789));aspect-ratio:1728/966;background:#000}
 .vid video{display:block;width:100%;height:100%}
+.boxes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:640fr 326fr}
+.boxes div{display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-size:22px;box-shadow:inset 0 0 0 1px #fff}
 .wheel{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:1}
 .wheel::after{content:"";width:52px;height:52px;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
 .loading.slow>.wheel{display:flex}
@@ -60,7 +62,7 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <main id="app"><p>…</p></main>
 <div id="zoom"><img alt=""></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1628"></script>
+<script src="config.js?v=20261222-1717"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
@@ -71,7 +73,7 @@ const TXT = {
   s1: "Certainly normal", s2: "Probably normal", s3: "Possibly normal",
   s4: "Possibly a corner case", s5: "Probably a corner case", s6: "Certainly a corner case",
   question: "Is this a corner case?",
-  start: "Start", ok: "OK", cont: "Continue", next: "Next", finish: "Finish",
+  start: "Start", ok: "OK", cam_fl: "Front left", cam_f: "Front", cam_fr: "Front right", cam_rl: "Rear left", cam_r: "Rear", cam_rr: "Rear right", cont: "Continue", next: "Next", finish: "Finish",
   small: "This study needs a large screen. Please open this link on a laptop or desktop computer.",
   w1: "You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.",
   w2: "The study takes about 15 minutes. Please use a laptop or desktop computer.",
@@ -210,23 +212,24 @@ function about() {
   F.forEach(k => document.getElementById(k).onchange = () => document.getElementById("go").disabled = F.some(f => !document.getElementById(f).value));
   on("go", () => { F.forEach(k => part[k] = document.getElementById(k).value); intro(); });
 }
-// one step at a time: text + OK -> the video plays -> once it has played through, the closing text + Continue
+// one step at a time: text + six labelled black boxes (same place and size as the cameras in the video) + OK -> the video plays -> once it has played through, the closing text + Continue
 function intro() {
-  show(`<p>${T("i1")}</p><div id="s1">${btn("ok1", T("ok"))}</div>
-    <div id="s2" hidden><div class="wide vid loading">${wheel()}<video id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video></div></div>
+  show(`<p>${T("i1")}</p>
+    <div class="wide vid">${wheel()}<video id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video><div class="boxes">${CAMS.map(k => `<div>${T("cam_" + k)}</div>`).join("")}</div></div>
+    <div id="s1">${btn("ok1", T("ok"))}</div>
     <div id="s3" hidden><p class="small" style="margin-top:8px;text-align:center"><a class="lk" id="again">${T("again")}</a></p>
     <p>${T("i2")}</p>${btn("go", T("cont"))}</div>`);
   const v = document.getElementById("vid"), s3 = document.getElementById("s3");
-  const wait = x => busy(v.parentNode, x);
+  const wait = x => busy(v.parentNode, x), bare = () => { wait(false); app.querySelector(".boxes").style.display = "none"; };
   const free = () => { if (!s3.hidden) return; s3.hidden = false; document.getElementById("go").scrollIntoView({block: "nearest", behavior: "smooth"}); };
-  const start = () => { v.currentTime = 0; v.play().catch(e => { if (e.name === "NotAllowedError") { wait(false); v.controls = true; } }); };
+  const start = () => { v.currentTime = 0; v.play().catch(e => { if (e.name === "NotAllowedError") { bare(); v.controls = true; } }); };
   let t20 = null;
-  v.onplaying = () => { wait(false); t20 = t20 || setTimeout(free, 25000); };
+  v.onplaying = () => { bare(); t20 = t20 || setTimeout(free, 25000); };
   v.onwaiting = () => wait(true);
   v.onended = () => { wait(false); free(); part.intro_watched = true; };
   v.onerror = () => { wait(false); free(); part.intro_error = true; };
   on("ok1", () => {
-    document.getElementById("s1").hidden = true; document.getElementById("s2").hidden = false;
+    document.getElementById("s1").hidden = true;
     if (v.error) return v.onerror();
     wait(true); start(); setTimeout(free, 60000);  // never block for good if the video does not load
   });
