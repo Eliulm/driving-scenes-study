@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Driving scenes</title>
@@ -17,7 +18,7 @@ a.lk{color:#666;cursor:pointer;text-decoration:underline}
 button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:4px;padding:8px 22px;cursor:pointer}
 button.main{background:#000;color:#fff}
 button:disabled{opacity:.3;cursor:default}
-.def b{font-weight:700} .def span{display:block}
+.def b,.def span{display:block}
 .def.big{font-size:28px;line-height:1.35;margin:36px 0} .def.big>span{margin-top:14px}
 .def.mid{font-size:clamp(16px,1.4vw,23px);line-height:1.35;margin-top:12px;text-align:center;width:96vw}
 label{display:block;margin:14px 0 4px}
@@ -48,85 +49,62 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 .right{text-align:right;margin-top:24px}
 #zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:5}
 #zoom img{max-width:96vw;max-height:94vh}
-#lang{position:fixed;top:10px;right:14px;z-index:6;font-size:14px;color:#999;background:#fff;border-radius:4px;padding:1px 4px}
-#lang button{border:0;background:none;padding:2px 5px;font-size:14px;color:#666;text-decoration:underline}
-#lang button.on{color:#000;font-weight:600;text-decoration:none;cursor:default}
 .preview{position:fixed;left:0;right:0;bottom:0;font-size:12px;color:#999;text-align:center;padding:6px;background:#fff;display:none}
 .preview a{color:#999;cursor:pointer;text-decoration:underline;margin:0 4px}
 .preview a.on{color:#000;text-decoration:none;font-weight:600}
-@media(max-width:1100px){main{padding-top:44px}}
 @media(max-width:600px){.scale{grid-template-columns:repeat(3,1fr)}.scale button:nth-child(3){margin-right:0}}
 </style>
 </head>
 <body>
 <main id="app"><p>…</p></main>
-<div id="lang"><button data-l="de" lang="de">Deutsch</button>|<button data-l="en" lang="en">English</button></div>
 <div id="zoom"><img alt=""></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1617"></script>
+<script src="config.js?v=20261222-1623"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
 const TXT = {
-  title: ["Driving scenes", "Fahrszenen"], loading: ["Loading", "Wird geladen"],
-  def1: ["A corner case is a situation outside everyday driving: it is rare, and unusual even for an experienced driver.",
-         "Ein Corner Case ist eine Situation abseits des normalen Fahralltags: Sie ist selten und selbst für erfahrene Autofahrer ungewöhnlich."],
-  def2: ["The reason can be other road users, an object, the road, the weather or the camera view.",
-         "Mögliche Gründe sind andere Verkehrsteilnehmer, ein Gegenstand, die Straße, das Wetter oder die Kamerasicht."],
-  s1: ["Certainly normal", "Mit Sicherheit normal"], s2: ["Probably normal", "Wahrscheinlich normal"], s3: ["Possibly normal", "Möglicherweise normal"],
-  s4: ["Possibly a corner case", "Möglicherweise ein Corner Case"], s5: ["Probably a corner case", "Wahrscheinlich ein Corner Case"], s6: ["Certainly a corner case", "Mit Sicherheit ein Corner Case"],
-  question: ["Is this a corner case?", "Ist das ein Corner Case?"],
-  start: ["Start", "Start"], cont: ["Continue", "Weiter"], next: ["Next", "Weiter"], finish: ["Finish", "Fertig"],
-  small: ["This study needs a large screen. Please open this link on a laptop or desktop computer.", "Diese Studie braucht einen großen Bildschirm. Bitte öffnen Sie den Link auf einem Laptop oder Desktop-Computer."],
-  w1: ["You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.", "Sie sehen kurze Szenen, die selbstfahrende Autos im täglichen Betrieb aufgenommen haben. Ihre Aufgabe ist es, jede Szene einzuschätzen."],
-  w2: ["The study takes about 15 minutes. Please use a laptop or desktop computer.", "Die Studie dauert etwa 15 Minuten. Bitte nutzen Sie einen Laptop oder Desktop-Computer."],
-  c1: ["Taking part is voluntary. You can stop at any time.", "Die Teilnahme ist freiwillig. Sie können jederzeit aufhören."],
-  c2: ["We store your answers anonymously under the code {0} and use them only for research.", "Wir speichern Ihre Antworten anonym unter dem Code {0} und nutzen sie nur für die Forschung."],
-  c3: ["I agree to take part", "Ich bin mit der Teilnahme einverstanden"],
-  age: ["Age", "Alter"], years: ["Years with a driving licence", "Führerschein seit (Jahre)"], km: ["Kilometres driven per year", "Gefahrene Kilometer pro Jahr"],
-  us: ["Have you driven in the USA?", "Sind Sie schon in den USA Auto gefahren?"], ad: ["Do you work on automated driving?", "Arbeiten Sie im Bereich automatisiertes Fahren?"],
-  o_u2: ["under 2", "unter 2"], o_o20: ["over 20", "über 20"], o_k1: ["under 1,000", "unter 1.000"], o_k2: ["1,000–5,000", "1.000–5.000"], o_k3: ["5,000–15,000", "5.000–15.000"], o_k4: ["over 15,000", "über 15.000"],
-  o_no: ["No", "Nein"], o_yes: ["Yes", "Ja"], o_days: ["A few days", "Ein paar Tage"], o_weeks: ["Weeks or more", "Wochen oder länger"],
-  i1: ["Imagine you are driving on American roads. You see what the six cameras of the car record: the view ahead in the top row, the view behind in the bottom row.", "Stellen Sie sich vor, Sie fahren auf amerikanischen Straßen. Sie sehen, was die sechs Kameras des Autos aufnehmen: oben den Blick nach vorn, unten den Blick nach hinten."],
-  i2: ["The video shows how a situation comes about. What matters is the situation at the end: situations like this are what you will judge in the study.", "Das Video zeigt, wie es zu einer Situation kommt. Wichtig ist die Situation am Ende: Solche Situationen schätzen Sie in der Studie ein."],
-  again: ["play again", "noch einmal abspielen"],
-  m1: ["In the study you see only the last half second, which is the situation you judge. For the video you just watched, it looks like this:", "In der Studie sehen Sie nur die letzte halbe Sekunde, also die Situation, die Sie einschätzen. Beim Video von eben sieht das so aus:"],
-  m2: ["Each camera shows four pictures in a loop. Click <b>1</b>–<b>4</b> to look at a single picture, and <b>❚❚</b> / <b>▶&#xFE0E;</b> to pause or play. Click a camera to enlarge it.", "Jede Kamera zeigt vier Bilder in einer Schleife. Mit <b>1</b>–<b>4</b> sehen Sie sich ein einzelnes Bild an, mit <b>❚❚</b> / <b>▶&#xFE0E;</b> halten Sie die Schleife an oder lassen sie weiterlaufen. Ein Klick auf eine Kamera vergrößert das Bild."],
-  t1: ["For each scene, you answer one question: <b>Is this a corner case?</b>", "Zu jeder Szene beantworten Sie eine Frage: <b>Ist das ein Corner Case?</b>"],
-  t2: ["You choose one of six answers, from “certainly normal” to “certainly a corner case”. Go with your first impression.", "Sie wählen eine von sechs Antworten, von „mit Sicherheit normal“ bis „mit Sicherheit ein Corner Case“. Verlassen Sie sich dabei auf Ihren ersten Eindruck."],
-  see: ["See examples", "Beispiele ansehen"], ex: ["Example {0} of {1}", "Beispiel {0} von {1}"], isc: ["Corner case", "Corner Case"], notc: ["Not a corner case", "Kein Corner Case"],
-  p1: ["Let's start with two practice scenes.", "Zum Einstieg gibt es zwei Übungsszenen."], prac: ["Practice {0} / {1}", "Übung {0} / {1}"],
-  r1: ["That was the practice. Now the real scenes start.", "Das war die Übung. Jetzt geht es mit den eigentlichen Szenen los."],
-  cmt: ["Was anything unclear or hard to see? (optional)", "War etwas unklar oder schwer zu erkennen? (freiwillig)"],
-  sending: ["Sending your answers…", "Ihre Antworten werden gesendet …"], thanks: ["Thank you.", "Vielen Dank."],
-  saved: ["Your answers have been saved. You can close this page.", "Ihre Antworten wurden gespeichert. Sie können diese Seite schließen."],
-  copy: ["download a copy of my answers", "Kopie meiner Antworten herunterladen"],
-  fail: ["Your answers could not be sent automatically. Please download them and send the file to the person who gave you the link.", "Ihre Antworten konnten nicht automatisch gesendet werden. Bitte laden Sie sie herunter und schicken Sie die Datei an die Person, von der Sie den Link haben."],
-  dl: ["Download my answers", "Meine Antworten herunterladen"], retry: ["Try sending again", "Erneut senden"],
-  wb: ["Welcome back. You have rated {0} of {1} scenes.", "Willkommen zurück. Sie haben {0} von {1} Szenen bewertet."], over: ["Start over", "Neu beginnen"],
-  k_pp: ["play / pause (space)", "Abspielen / Pause (Leertaste)"], k_fr: ["picture {0} (arrow keys)", "Bild {0} (Pfeiltasten)"]};
-STUDY.examples.forEach((e, i) => TXT["ex" + i] = [e[2], e[3]]);
+  title: "Driving scenes", loading: "Loading",
+  def1: "A corner case is a situation outside everyday driving: it is rare, and unusual even for an experienced driver.",
+  def2: "The reason can be other road users, an object, the road, the weather or the camera view.",
+  s1: "Certainly normal", s2: "Probably normal", s3: "Possibly normal",
+  s4: "Possibly a corner case", s5: "Probably a corner case", s6: "Certainly a corner case",
+  question: "Is this a corner case?",
+  start: "Start", cont: "Continue", next: "Next", finish: "Finish",
+  small: "This study needs a large screen. Please open this link on a laptop or desktop computer.",
+  w1: "You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.",
+  w2: "The study takes about 15 minutes. Please use a laptop or desktop computer.",
+  c1: "Taking part is voluntary. You can stop at any time.",
+  c2: "We store your answers anonymously under the code {0} and use them only for research.",
+  c3: "I agree to take part",
+  age: "Age", years: "Years with a driving licence", km: "Kilometres driven per year",
+  us: "Have you driven in the USA?", ad: "Do you work on automated driving?",
+  o_u2: "under 2", o_o20: "over 20", o_k1: "under 1,000", o_k2: "1,000–5,000", o_k3: "5,000–15,000", o_k4: "over 15,000",
+  o_no: "No", o_yes: "Yes", o_days: "A few days", o_weeks: "Weeks or more",
+  i1: "Imagine you are driving on American roads. You see what the six cameras of the car record: the view ahead in the top row, the view behind in the bottom row.",
+  i2: "The video shows how a situation comes about. What matters is the situation at the end: situations like this are what you will judge in the study.",
+  again: "play again",
+  m1: "In the study you see only the last half second, which is the situation you judge. For the video you just watched, it looks like this:",
+  m2: "Each camera shows four pictures in a loop. Click <b>1</b>–<b>4</b> to look at a single picture, and <b>❚❚</b> / <b>▶&#xFE0E;</b> to pause or play. Click a camera to enlarge it.",
+  t1: "For each scene, you answer one question: <b>Is this a corner case?</b>",
+  t2: "You choose one of six answers, from “certainly normal” to “certainly a corner case”. Go with your first impression.",
+  see: "See examples", ex: "Example {0} of {1}", isc: "Corner case", notc: "Not a corner case",
+  p1: "Let's start with two practice scenes.", prac: "Practice {0} / {1}",
+  r1: "That was the practice. Now the real scenes start.",
+  cmt: "Was anything unclear or hard to see? (optional)",
+  sending: "Sending your answers…", thanks: "Thank you.",
+  saved: "Your answers have been saved. You can close this page.",
+  copy: "download a copy of my answers",
+  fail: "Your answers could not be sent automatically. Please download them and send the file to the person who gave you the link.",
+  dl: "Download my answers", retry: "Try sending again",
+  wb: "Welcome back. You have rated {0} of {1} scenes.", over: "Start over",
+  k_pp: "play / pause (space)", k_fr: "picture {0} (arrow keys)"};
+STUDY.examples.forEach((e, i) => TXT["ex" + i] = e[2]);
 const CAMS = ["fl", "f", "fr", "rl", "r", "rr"];
 const ATTR = "Camera images: Waymo Open Dataset, © Waymo LLC, used under the Waymo Dataset License Agreement for Non-Commercial Use.";
 const Q = new URLSearchParams(location.search), PREVIEW = Q.has("preview");
 
-// language: ?lang=, else the last choice, else the browser language; switching swaps the texts in place (video, scene, inputs and timers keep running)
-let LANG = ["de", "en"].find(l => l === (Q.get("lang") || "").toLowerCase()), SWITCHES = 0;
-if (!LANG) { try { LANG = ["de", "en"].find(l => l === localStorage.getItem("study_lang")); } catch (e) {} }
-if (!LANG) LANG = /^de/i.test(navigator.language || "") ? "de" : "en";
-const tx = (k, a = []) => TXT[k][LANG === "de" ? 1 : 0].replace(/\{(\d)\}/g, (_, i) => a[i]);
-const T = (k, ...a) => `<span data-t="${k}" data-a='${JSON.stringify(a)}'>${tx(k, a)}</span>`;
-function translate() {
-  document.documentElement.lang = LANG; document.title = tx("title");
-  document.querySelectorAll("[data-t]").forEach(e => e.innerHTML = tx(e.dataset.t, JSON.parse(e.dataset.a || "[]")));
-  document.querySelectorAll("[data-tt]").forEach(e => e.title = tx(e.dataset.tt, [e.textContent]));
-  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
-}
-document.querySelectorAll("#lang button").forEach(b => b.onclick = () => {
-  b.blur(); if (b.dataset.l === LANG) return;
-  LANG = b.dataset.l; SWITCHES++; part.lang = LANG; part.lang_switches = SWITCHES; try { localStorage.setItem("study_lang", LANG); } catch (e) {}
-  translate();
-});
+const T = (k, ...a) => TXT[k].replace(/\{(\d)\}/g, (_, i) => a[i]);
 
 let G = null, log = [], part = {}, timer = null;
 const app = document.getElementById("app");
@@ -134,7 +112,7 @@ const show = h => { clearInterval(timer); document.onkeydown = null; app.innerHT
 const btn = (id, txt, dis) => `<div class="right"><button class="main" id="${id}" ${dis ? "disabled" : ""}>${txt}</button></div>`;
 const on = (id, f) => document.getElementById(id).onclick = f;
 // the definition: same for both groups, on the task page and under every scene
-const defn = c => `<div class="def ${c}"><b>${T("def1")}</b>${T("def2")}</div>`;
+const defn = c => `<div class="def ${c}"><b>${T("def1")}</b><span>${T("def2")}</span></div>`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let ORDER = null, DONE = false;
 const save = () => { try { localStorage.setItem("study_backup", JSON.stringify({participant: part, trials: log, order: ORDER, done: DONE})); } catch (e) {} };
@@ -151,13 +129,13 @@ function order(list) {
 
 // shown while pictures / video are not available yet (appears after 0.2 s, so preloaded scenes do not flash)
 const busy = (el, x) => { el.classList.toggle("loading", x); el.classList.remove("slow"); if (x) setTimeout(() => el.classList.add("slow"), 200); };
-const wheel = () => `<div class="wheel" role="status" aria-label="${tx("loading")}"></div>`;
+const wheel = () => `<div class="wheel" role="status" aria-label="${T("loading")}"></div>`;
 
 // 6 cameras x 4 frames (t0-0.3 s .. t0) at 10 Hz, last frame held 0.6 s, looping; buttons 1-4 / arrow keys stop on one frame, play/space resumes.
 // The loop starts (and the rating buttons unlock) only when all 24 pictures have loaded.
 function player(id) {
   return `<div class="wide grid loading">${wheel()}${CAMS.map(k => `<img class="${k[0] === "r" ? "rear" : "front"}" data-k="${k}" src="c/${id}/${k}_3.jpg" alt="">`).join("")}</div>
-    <div class="steps"><button class="pp" data-tt="k_pp" title="${tx("k_pp")}">❚❚</button>${[0, 1, 2, 3].map(i => `<button class="fr" data-f="${i}" data-tt="k_fr" title="${tx("k_fr", [i + 1])}">${i + 1}</button>`).join("")}</div>`;
+    <div class="steps"><button class="pp" title="${T("k_pp")}">❚❚</button>${[0, 1, 2, 3].map(i => `<button class="fr" data-f="${i}" title="${T("k_fr", i + 1)}">${i + 1}</button>`).join("")}</div>`;
 }
 function play(id, st) {
   let i = 0, hold = 0, zk = null, paused = false;
@@ -203,9 +181,9 @@ async function pickGroup() {
 const unlock = st => { const go = document.getElementById("go"); st.ready.then(() => { go.disabled = false; }); };
 
 function welcome() {
-  part = {code: "P" + Math.random().toString(36).slice(2, 8).toUpperCase(), group: G, assigned_by: Q.get("g") ? "link" : "auto", test: PREVIEW, build: STUDY.build, lang: LANG, lang_start: LANG, lang_switches: 0,
+  part = {code: "P" + Math.random().toString(36).slice(2, 8).toUpperCase(), group: G, assigned_by: Q.get("g") ? "link" : "auto", test: PREVIEW, build: STUDY.build,
           started: new Date().toISOString(), screen: [screen.width, screen.height], window: [innerWidth, innerHeight], agent: navigator.userAgent};
-  log = []; ORDER = null; DONE = false; SWITCHES = 0;
+  log = []; ORDER = null; DONE = false;
   if (innerWidth < 900 && !PREVIEW) {
     show(`<h1>${T("title")}</h1><p>${T("small")}</p><p class="tiny" style="margin-top:60px">${ATTR}</p>`);
     return;
@@ -221,8 +199,7 @@ function consent() {
 }
 function about() {
   const F = ["age", "years", "km", "us", "ad"];
-  // option values stay English in both languages, so the data are the same
-  const opt = x => TXT[x] ? `<option value="${TXT[x][0]}" data-t="${x}" data-a="[]">${tx(x)}</option>` : `<option>${x}</option>`;
+  const opt = x => TXT[x] ? `<option>${TXT[x]}</option>` : `<option>${x}</option>`;
   const sel = (id, o) => `<label for="${id}">${T(id)}</label><select id="${id}"><option value=""></option>${o.map(opt).join("")}</select>`;
   show(sel("age", ["18–24", "25–34", "35–49", "50–64", "65+"]) +
     sel("years", ["o_u2", "2–5", "6–10", "11–20", "o_o20"]) +
@@ -278,7 +255,7 @@ function ready() {
   on("go", () => trial(ORDER, 0, "test", end));
 }
 function trial(list, n, phase, done) {
-  const id = list[n], st = newStat(), sw0 = SWITCHES; let t0 = null;
+  const id = list[n], st = newStat(); let t0 = null;
   const count = phase === "test" ? `${n + 1} / ${list.length}` : T("prac", n + 1, list.length);
   show(`<div class="top"><span>${count}</span></div>${player(id)}
     ${defn("mid wide")}
@@ -291,7 +268,7 @@ function trial(list, n, phase, done) {
   const pick = v => {
     if (answered || t0 === null) return; answered = true;
     app.querySelector(`.scale button[data-v="${v}"]`).classList.add("sel");
-    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, missing: st.missing, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), lang: LANG, lang_sw: SWITCHES - sw0});
+    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, missing: st.missing, zooms: st.zooms, stops: st.stops, seen: st.seen.join("")});
     save();
     if (phase === "test" && (n + 1) % 10 === 0) post(false);  // partial copy, in case the run is abandoned
     setTimeout(() => n + 1 < list.length ? trial(list, n + 1, phase, done) : done(), 250);
@@ -339,10 +316,9 @@ if (PREVIEW) {
 function resume(b) {
   const done = b.trials.filter(x => x.phase === "test").length;
   show(`<p>${T("wb", done, b.order.length)}</p><p><button class="main" id="cont">${T("cont")}</button> <button id="new">${T("over")}</button></p>`);
-  on("cont", () => { part = b.participant; G = part.group; log = b.trials; ORDER = b.order; part.resumed = (part.resumed || 0) + 1; SWITCHES = part.lang_switches || 0; part.lang = LANG; trial(ORDER, done, "test", end); });
+  on("cont", () => { part = b.participant; G = part.group; log = b.trials; ORDER = b.order; part.resumed = (part.resumed || 0) + 1; trial(ORDER, done, "test", end); });
   on("new", welcome);
 }
-translate();
 pickGroup().then(g => {
   G = g; document.querySelectorAll("#pv a[data-g]").forEach(x => x.classList.toggle("on", x.dataset.g === G));
   let b = null; try { b = JSON.parse(localStorage.getItem("study_backup")); } catch (e) {}
