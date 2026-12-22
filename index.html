@@ -64,7 +64,7 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <div id="zoom"><img alt=""></div>
 <div id="defbox"><div><p id="deftext"></p><button class="main" onclick="document.getElementById('defbox').style.display='none'"><span data-t="back" data-a="[]"></span></button></div></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1248"></script>
+<script src="config.js?v=20261222-1604"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
@@ -79,27 +79,27 @@ const TXT = {
   question: ["Is this a corner case?", "Ist das ein Corner Case?"],
   start: ["Start", "Start"], cont: ["Continue", "Weiter"], next: ["Next", "Weiter"], back: ["Back", "Zurück"], finish: ["Finish", "Fertig"],
   small: ["This study needs a large screen. Please open this link on a laptop or desktop computer.", "Diese Studie braucht einen großen Bildschirm. Bitte öffnen Sie den Link auf einem Laptop oder Desktop-Computer."],
-  w1: ["You will see short scenes recorded by a car's cameras and rate each one.", "Sie sehen kurze Szenen, aufgenommen von den Kameras eines Autos, und bewerten jede davon."],
-  w2: ["It takes about 15 minutes. Please use a laptop or desktop computer.", "Das dauert etwa 15 Minuten. Bitte nutzen Sie einen Laptop oder Desktop-Computer."],
-  c1: ["Taking part is voluntary. You can stop at any time.", "Die Teilnahme ist freiwillig. Sie können jederzeit abbrechen."],
+  w1: ["You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.", "Sie sehen kurze Szenen, die selbstfahrende Autos im täglichen Betrieb aufgenommen haben. Ihre Aufgabe ist es, jede Szene einzuschätzen."],
+  w2: ["The study takes about 15 minutes. Please use a laptop or desktop computer.", "Die Studie dauert etwa 15 Minuten. Bitte nutzen Sie einen Laptop oder Desktop-Computer."],
+  c1: ["Taking part is voluntary. You can stop at any time.", "Die Teilnahme ist freiwillig. Sie können jederzeit aufhören."],
   c2: ["We store your answers anonymously under the code {0} and use them only for research.", "Wir speichern Ihre Antworten anonym unter dem Code {0} und nutzen sie nur für die Forschung."],
   c3: ["I agree to take part", "Ich bin mit der Teilnahme einverstanden"],
   age: ["Age", "Alter"], years: ["Years with a driving licence", "Führerschein seit (Jahre)"], km: ["Kilometres driven per year", "Gefahrene Kilometer pro Jahr"],
   us: ["Have you driven in the USA?", "Sind Sie schon in den USA Auto gefahren?"], ad: ["Do you work on automated driving?", "Arbeiten Sie im Bereich automatisiertes Fahren?"],
   o_u2: ["under 2", "unter 2"], o_o20: ["over 20", "über 20"], o_k1: ["under 1,000", "unter 1.000"], o_k2: ["1,000–5,000", "1.000–5.000"], o_k3: ["5,000–15,000", "5.000–15.000"], o_k4: ["over 15,000", "über 15.000"],
   o_no: ["No", "Nein"], o_yes: ["Yes", "Ja"], o_days: ["A few days", "Ein paar Tage"], o_weeks: ["Weeks or more", "Wochen oder länger"],
-  i1: ["Imagine you are an experienced driver. These are the six cameras of your car: the top row looks ahead, the bottom row looks back.", "Stellen Sie sich vor, Sie sitzen am Steuer und haben viel Fahrerfahrung. Das sind die sechs Kameras Ihres Autos: Die obere Reihe blickt nach vorn, die untere nach hinten."],
-  i2: ["The video stops at a moment where you, as the driver, would have to decide what to do.", "Das Video stoppt in einem Moment, in dem Sie am Steuer entscheiden müssten, was zu tun ist."],
+  i1: ["Imagine you are driving on American roads. You see what the six cameras of the car record: the view ahead in the top row, the view behind in the bottom row.", "Stellen Sie sich vor, Sie fahren auf amerikanischen Straßen. Sie sehen, was die sechs Kameras des Autos aufnehmen: oben den Blick nach vorn, unten den Blick nach hinten."],
+  i2: ["The video shows how a situation comes about. What matters is the situation at the end: situations like this are what you will judge in the study.", "Das Video zeigt, wie es zu einer Situation kommt. Wichtig ist die Situation am Ende: Solche Situationen schätzen Sie in der Studie ein."],
   again: ["play again", "noch einmal abspielen"],
-  m1: ["In the study you see only the last half second before such a moment. Here it is for the video you just watched:", "In der Studie sehen Sie nur die letzte halbe Sekunde vor so einem Moment. Hier ist sie für das Video, das Sie gerade gesehen haben:"],
-  m2: ["Each camera shows four pictures in a loop. Click <b>1</b>–<b>4</b> to stop at one picture, and <b>❚❚</b> / <b>▶&#xFE0E;</b> to pause or play. Click a camera to enlarge it.", "Jede Kamera zeigt vier Bilder in einer Schleife. Mit <b>1</b>–<b>4</b> halten Sie bei einem Bild an, mit <b>❚❚</b> / <b>▶&#xFE0E;</b> pausieren Sie oder spielen weiter ab. Klicken Sie auf eine Kamera, um sie zu vergrößern."],
-  t1: ["For each scene, you answer one question.", "Zu jeder Szene beantworten Sie eine Frage."],
-  t2: ["<b>Is this a corner case?</b> Pick one of six answers, from “certainly normal” to “certainly a corner case”. Go with your first impression.", "<b>Ist das ein Corner Case?</b> Wählen Sie eine von sechs Antworten, von „mit Sicherheit normal“ bis „mit Sicherheit ein Corner Case“. Folgen Sie Ihrem ersten Eindruck."],
+  m1: ["In the study you see only the last half second, which is the situation you judge. For the video you just watched, it looks like this:", "In der Studie sehen Sie nur die letzte halbe Sekunde, also die Situation, die Sie einschätzen. Beim Video von eben sieht das so aus:"],
+  m2: ["Each camera shows four pictures in a loop. Click <b>1</b>–<b>4</b> to look at a single picture, and <b>❚❚</b> / <b>▶&#xFE0E;</b> to pause or play. Click a camera to enlarge it.", "Jede Kamera zeigt vier Bilder in einer Schleife. Mit <b>1</b>–<b>4</b> sehen Sie sich ein einzelnes Bild an, mit <b>❚❚</b> / <b>▶&#xFE0E;</b> halten Sie die Schleife an oder lassen sie weiterlaufen. Ein Klick auf eine Kamera vergrößert das Bild."],
+  t1: ["For each scene, you answer one question: <b>Is this a corner case?</b>", "Zu jeder Szene beantworten Sie eine Frage: <b>Ist das ein Corner Case?</b>"],
+  t2: ["You choose one of six answers, from “certainly normal” to “certainly a corner case”. Go with your first impression.", "Sie wählen eine von sechs Antworten, von „mit Sicherheit normal“ bis „mit Sicherheit ein Corner Case“. Verlassen Sie sich dabei auf Ihren ersten Eindruck."],
   see: ["See examples", "Beispiele ansehen"], ex: ["Example {0} of {1}", "Beispiel {0} von {1}"], isc: ["Corner case", "Corner Case"], notc: ["Not a corner case", "Kein Corner Case"],
-  p1: ["First, two practice scenes.", "Zuerst zwei Übungsszenen."], prac: ["Practice {0} / {1}", "Übung {0} / {1}"],
-  r1: ["That was the practice. Now the real scenes start.", "Das war die Übung. Jetzt beginnen die eigentlichen Szenen."],
+  p1: ["Let's start with two practice scenes.", "Zum Einstieg gibt es zwei Übungsszenen."], prac: ["Practice {0} / {1}", "Übung {0} / {1}"],
+  r1: ["That was the practice. Now the real scenes start.", "Das war die Übung. Jetzt geht es mit den eigentlichen Szenen los."],
   def: ["definition", "Definition"],
-  cmt: ["Was anything unclear or hard to see? (optional)", "War etwas unklar oder schlecht zu erkennen? (freiwillig)"],
+  cmt: ["Was anything unclear or hard to see? (optional)", "War etwas unklar oder schwer zu erkennen? (freiwillig)"],
   sending: ["Sending your answers…", "Ihre Antworten werden gesendet …"], thanks: ["Thank you.", "Vielen Dank."],
   saved: ["Your answers have been saved. You can close this page.", "Ihre Antworten wurden gespeichert. Sie können diese Seite schließen."],
   copy: ["download a copy of my answers", "Kopie meiner Antworten herunterladen"],
