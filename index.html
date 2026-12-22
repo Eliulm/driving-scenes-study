@@ -17,7 +17,9 @@ a.lk{color:#666;cursor:pointer;text-decoration:underline}
 button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:4px;padding:8px 22px;cursor:pointer}
 button.main{background:#000;color:#fff}
 button:disabled{opacity:.3;cursor:default}
-.def{border-left:2px solid #000;padding:2px 0 2px 14px;margin:20px 0}
+.def b{font-weight:700} .def span{display:block}
+.def.big{font-size:28px;line-height:1.35;margin:36px 0} .def.big>span{margin-top:14px}
+.def.mid{font-size:clamp(16px,1.4vw,23px);line-height:1.35;margin-top:12px;text-align:center;width:96vw}
 label{display:block;margin:14px 0 4px}
 select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border-radius:4px;background:#fff;color:#000}
 .wide{position:relative;left:50%;transform:translateX(-50%)}
@@ -61,16 +63,16 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <div id="lang"><button data-l="de" lang="de">Deutsch</button>|<button data-l="en" lang="en">English</button></div>
 <div id="zoom"><img alt=""></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1610"></script>
+<script src="config.js?v=20261222-1617"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
 const TXT = {
   title: ["Driving scenes", "Fahrszenen"], loading: ["Loading", "Wird geladen"],
-  defA: ["A corner case is an unusual driving situation that occurs in fewer than 1 out of 10 cases.",
-         "Ein Corner Case ist eine ungewöhnliche Fahrsituation, die in weniger als 1 von 10 Fällen vorkommt."],
-  defB: ["A corner case is a situation outside everyday driving: it is rare, and unusual even for an experienced driver.",
+  def1: ["A corner case is a situation outside everyday driving: it is rare, and unusual even for an experienced driver.",
          "Ein Corner Case ist eine Situation abseits des normalen Fahralltags: Sie ist selten und selbst für erfahrene Autofahrer ungewöhnlich."],
+  def2: ["The reason can be other road users, an object, the road, the weather or the camera view.",
+         "Mögliche Gründe sind andere Verkehrsteilnehmer, ein Gegenstand, die Straße, das Wetter oder die Kamerasicht."],
   s1: ["Certainly normal", "Mit Sicherheit normal"], s2: ["Probably normal", "Wahrscheinlich normal"], s3: ["Possibly normal", "Möglicherweise normal"],
   s4: ["Possibly a corner case", "Möglicherweise ein Corner Case"], s5: ["Probably a corner case", "Wahrscheinlich ein Corner Case"], s6: ["Certainly a corner case", "Mit Sicherheit ein Corner Case"],
   question: ["Is this a corner case?", "Ist das ein Corner Case?"],
@@ -131,6 +133,8 @@ const app = document.getElementById("app");
 const show = h => { clearInterval(timer); document.onkeydown = null; app.innerHTML = h; scrollTo(0, 0); };
 const btn = (id, txt, dis) => `<div class="right"><button class="main" id="${id}" ${dis ? "disabled" : ""}>${txt}</button></div>`;
 const on = (id, f) => document.getElementById(id).onclick = f;
+// the definition: same for both groups, on the task page and under every scene
+const defn = c => `<div class="def ${c}"><b>${T("def1")}</b>${T("def2")}</div>`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let ORDER = null, DONE = false;
 const save = () => { try { localStorage.setItem("study_backup", JSON.stringify({participant: part, trials: log, order: ORDER, done: DONE})); } catch (e) {} };
@@ -252,7 +256,7 @@ function introMoment() {
   on("go", () => { part.intro_stat = st; task(); });
 }
 function task() {
-  show(`<p>${T("t1")}</p><div class="def">${T("def" + G)}</div>
+  show(`<p>${T("t1")}</p>${defn("big")}
     <p>${T("t2")}</p>${btn("go", T(G === "B" ? "see" : "cont"))}`);
   on("go", () => G === "B" ? example(0) : practice());
 }
@@ -277,7 +281,7 @@ function trial(list, n, phase, done) {
   const id = list[n], st = newStat(), sw0 = SWITCHES; let t0 = null;
   const count = phase === "test" ? `${n + 1} / ${list.length}` : T("prac", n + 1, list.length);
   show(`<div class="top"><span>${count}</span></div>${player(id)}
-    <p class="small" style="margin-top:12px;text-align:center">${T("def" + G)}</p>
+    ${defn("mid wide")}
     <div class="q">${T("question")}</div>
     <div class="scale">${[1, 2, 3, 4, 5, 6].map(i => `<button data-v="${i}" disabled>${T("s" + i)}</button>`).join("")}</div>`);
   const keys = play(id, st);
