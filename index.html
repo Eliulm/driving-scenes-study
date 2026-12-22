@@ -25,7 +25,13 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 .grid img{width:100%;display:block;cursor:zoom-in;background:#222}
 .grid .front{aspect-ratio:577/640;object-fit:cover}
 .grid .rear{aspect-ratio:640/386;object-fit:contain;background:#000}
-video.wide{display:block;width:min(1520px,96vw,calc((100vh - 260px) * 1.789));background:#000}
+.vid{width:min(1520px,96vw,calc((100vh - 260px) * 1.789));aspect-ratio:1728/966;background:#000}
+.vid video{display:block;width:100%;height:100%}
+.wheel{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:1}
+.wheel::after{content:"";width:52px;height:52px;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
+.loading.slow>.wheel{display:flex}
+.grid.loading img{visibility:hidden}
+@keyframes spin{to{transform:rotate(360deg)}}
 .steps{display:flex;justify-content:center;gap:6px;margin-top:8px}
 .steps button{padding:3px 0;width:44px;font-size:14px;border-color:#bbb;color:#666}
 .steps button.cur{border-color:#000;color:#000;font-weight:600}
@@ -58,12 +64,12 @@ video.wide{display:block;width:min(1520px,96vw,calc((100vh - 260px) * 1.789));ba
 <div id="zoom"><img alt=""></div>
 <div id="defbox"><div><p id="deftext"></p><button class="main" onclick="document.getElementById('defbox').style.display='none'"><span data-t="back" data-a="[]"></span></button></div></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1230"></script>
+<script src="config.js?v=20261222-1248"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
 const TXT = {
-  title: ["Driving scenes", "Fahrszenen"],
+  title: ["Driving scenes", "Fahrszenen"], loading: ["Loading", "Wird geladen"],
   defA: ["A corner case is an unusual driving situation that occurs in fewer than 1 out of 10 cases.",
          "Ein Corner Case ist eine ungewöhnliche Fahrsituation, die in weniger als 1 von 10 Fällen vorkommt."],
   defB: ["A corner case is any driving situation that is not a nominal, perfectly ordinary driving scene. Even the slightest deviation from normal driving counts as a corner case. Examples of corner cases are: an animal on or next to the road; a pedestrian or cyclist doing something unexpected, such as crossing outside a crosswalk; an object, debris or a large puddle on the lane; a vehicle stopped, broken down or parked where it blocks the way; road works, cones or a closed lane; an accident or an emergency vehicle with flashing lights; a person directing traffic by hand; a vehicle driving the wrong way or running a red light; an unusual vehicle or an oversized load; a camera view blocked by dirt, rain drops or strong glare. Not corner cases are ordinary scenes such as: following other cars in normal traffic, waiting at a red light, ordinary lane changes and turns, cars parked properly at the curb, and pedestrians walking on the sidewalk or crossing at a crosswalk on green.",
@@ -143,10 +149,14 @@ function order(list) {
   return shuffle(list);
 }
 
+// shown while pictures / video are not available yet (appears after 0.2 s, so preloaded scenes do not flash)
+const busy = (el, x) => { el.classList.toggle("loading", x); el.classList.remove("slow"); if (x) setTimeout(() => el.classList.add("slow"), 200); };
+const wheel = () => `<div class="wheel" role="status" aria-label="${tx("loading")}"></div>`;
+
 // 6 cameras x 4 frames (t0-0.3 s .. t0) at 10 Hz, last frame held 0.6 s, looping; buttons 1-4 / arrow keys stop on one frame, play/space resumes.
 // The loop starts (and the rating buttons unlock) only when all 24 pictures have loaded.
 function player(id) {
-  return `<div class="wide grid">${CAMS.map(k => `<img class="${k[0] === "r" ? "rear" : "front"}" data-k="${k}" src="c/${id}/${k}_3.jpg" alt="">`).join("")}</div>
+  return `<div class="wide grid loading">${wheel()}${CAMS.map(k => `<img class="${k[0] === "r" ? "rear" : "front"}" data-k="${k}" src="c/${id}/${k}_3.jpg" alt="">`).join("")}</div>
     <div class="steps"><button class="pp" data-tt="k_pp" title="${tx("k_pp")}">❚❚</button>${[0, 1, 2, 3].map(i => `<button class="fr" data-f="${i}" data-tt="k_fr" title="${tx("k_fr", [i + 1])}">${i + 1}</button>`).join("")}</div>`;
 }
 function play(id, st) {
@@ -161,10 +171,10 @@ function play(id, st) {
   imgs.forEach(im => im.onclick = () => { zk = im.dataset.k; st.zooms++; draw(); document.getElementById("zoom").style.display = "flex"; });
   document.getElementById("zoom").onclick = () => { zk = null; document.getElementById("zoom").style.display = "none"; };
   frs.forEach((b, k) => b.onclick = () => stop(k)); pp.onclick = toggle;
-  const t = performance.now();
-  st.ready = Promise.all(CAMS.flatMap(k => [0, 1, 2, 3].map(f => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = `c/${id}/${k}_${f}.jpg`; }))))
-    .then(() => { st.load_ms = Math.round(performance.now() - t); if (!app.contains(pp)) return;
-      draw(); timer = setInterval(() => { if (paused) return; if (i === 3 && hold < 6) { hold++; return; } hold = 0; i = (i + 1) % 4; draw(); }, 100); });
+  const t = performance.now(); busy(app.querySelector(".grid"), true);
+  st.ready = Promise.all(CAMS.flatMap(k => [0, 1, 2, 3].map(f => fetchPic(`c/${id}/${k}_${f}.jpg`))))
+    .then(bad => { st.load_ms = Math.round(performance.now() - t); st.missing = bad.reduce((a, b) => a + b, 0); if (!app.contains(pp)) return;
+      busy(app.querySelector(".grid"), false); draw(); timer = setInterval(() => { if (paused) return; if (i === 3 && hold < 6) { hold++; return; } hold = 0; i = (i + 1) % 4; draw(); }, 100); });
   return e => {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); stop((i + (e.key === "ArrowRight" ? 1 : 3)) % 4); return true; }
     if (e.key === " ") { e.preventDefault(); toggle(); return true; }
@@ -172,7 +182,9 @@ function play(id, st) {
   };
 }
 const preload = id => id && CAMS.forEach(k => [0, 1, 2, 3].forEach(f => { new Image().src = `c/${id}/${k}_${f}.jpg`; }));
-const newStat = () => ({zooms: 0, stops: 0, seen: [0, 0, 0, 0], load_ms: null});
+// one picture, retried up to 5 times; resolves to 1 if it never loaded
+const fetchPic = (src, tries = 5) => new Promise(r => { const im = new Image(); im.onload = () => r(0); im.onerror = () => tries > 1 ? setTimeout(() => fetch(src, {cache: "reload"}).catch(() => {}).then(() => fetchPic(src, tries - 1)).then(r), 1000) : r(1); im.src = src; });
+const newStat = () => ({zooms: 0, stops: 0, seen: [0, 0, 0, 0], load_ms: null, missing: 0});
 
 async function pickGroup() {
   const g = (Q.get("g") || "").toUpperCase();
@@ -186,6 +198,9 @@ async function pickGroup() {
   }
   return Math.random() < 0.5 ? "A" : "B";
 }
+
+// "Continue" / "Next" stay off until the scene is there, so nobody skips an example unseen
+const unlock = st => { const go = document.getElementById("go"); st.ready.then(() => { go.disabled = false; }); };
 
 function welcome() {
   part = {code: "P" + Math.random().toString(36).slice(2, 8).toUpperCase(), group: G, assigned_by: Q.get("g") ? "link" : "auto", test: PREVIEW, build: STUDY.build, lang: LANG, lang_start: LANG, lang_switches: 0,
@@ -219,20 +234,25 @@ function about() {
 }
 function intro() {
   show(`<p>${T("i1")}</p>
-    <video class="wide" id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video>
+    <div class="wide vid loading">${wheel()}<video id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video></div>
     <p class="small" style="margin-top:8px;text-align:center"><a class="lk" id="again">${T("again")}</a></p>
     <p>${T("i2")}</p>${btn("go", T("cont"), true)}`);
   const v = document.getElementById("vid"), go = document.getElementById("go");
-  const start = () => { v.currentTime = 0; v.play().catch(() => { v.controls = true; }); };
-  v.onended = () => { go.disabled = false; part.intro_watched = true; };
-  setTimeout(() => { if (go) go.disabled = false; }, 20000);  // never block if the video cannot play
-  on("again", start); on("go", introMoment); start();
+  const wait = x => busy(v.parentNode, x), free = () => { go.disabled = false; };
+  const start = () => { v.currentTime = 0; v.play().catch(e => { if (e.name === "NotAllowedError") { wait(false); v.controls = true; } }); };
+  let t20 = null;
+  v.onplaying = () => { wait(false); t20 = t20 || setTimeout(free, 20000); };
+  v.onwaiting = () => wait(true);
+  v.onended = () => { wait(false); free(); part.intro_watched = true; };
+  v.onerror = () => { wait(false); free(); part.intro_error = true; };
+  setTimeout(free, 60000);  // never block for good if the video does not load
+  on("again", start); on("go", introMoment); wait(true); start();
 }
 function introMoment() {
   const st = newStat();
   show(`<p>${T("m1")}</p>${player(STUDY.intro.clip)}
-    <p style="margin-top:16px">${T("m2")}</p>${btn("go", T("cont"))}`);
-  const keys = play(STUDY.intro.clip, st); document.onkeydown = keys;
+    <p style="margin-top:16px">${T("m2")}</p>${btn("go", T("cont"), true)}`);
+  document.onkeydown = play(STUDY.intro.clip, st); unlock(st);
   on("go", () => { part.intro_stat = st; task(); });
 }
 function task() {
@@ -243,8 +263,8 @@ function task() {
 function example(n) {
   const [id, c] = STUDY.examples[n], st = newStat();
   show(`<div class="top"><span>${T("ex", n + 1, STUDY.examples.length)}</span></div>${player(id)}
-    <p class="lab">${T(c ? "isc" : "notc")}</p><p>${T("ex" + n)}</p>${btn("go", T("next"))}`);
-  document.onkeydown = play(id, st); preload(STUDY.examples[n + 1] && STUDY.examples[n + 1][0]);
+    <p class="lab">${T(c ? "isc" : "notc")}</p><p>${T("ex" + n)}</p>${btn("go", T("next"), true)}`);
+  document.onkeydown = play(id, st); unlock(st); preload(STUDY.examples[n + 1] && STUDY.examples[n + 1][0]);
   on("go", () => n + 1 < STUDY.examples.length ? example(n + 1) : practice());
 }
 function practice() {
@@ -272,7 +292,7 @@ function trial(list, n, phase, done) {
   const pick = v => {
     if (answered || t0 === null) return; answered = true;
     app.querySelector(`.scale button[data-v="${v}"]`).classList.add("sel");
-    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), def: st.def || 0, lang: LANG, lang_sw: SWITCHES - sw0});
+    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, missing: st.missing, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), def: st.def || 0, lang: LANG, lang_sw: SWITCHES - sw0});
     save();
     if (phase === "test" && (n + 1) % 10 === 0) post(false);  // partial copy, in case the run is abandoned
     setTimeout(() => n + 1 < list.length ? trial(list, n + 1, phase, done) : done(), 250);
