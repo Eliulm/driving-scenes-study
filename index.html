@@ -62,7 +62,7 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <main id="app"><p>…</p></main>
 <div id="zoom"><img alt=""></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1731"></script>
+<script src="config.js?v=20261222-1735"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
@@ -170,11 +170,13 @@ const newStat = () => ({zooms: 0, stops: 0, seen: [0, 0, 0, 0], load_ms: null, m
 async function pickGroup() {
   const g = (Q.get("g") || "").toUpperCase();
   if (g === "A" || g === "B") return g;
-  if (STUDY.endpoint && !PREVIEW) {  // balance: the group with fewer finished participants
+  // balance: a coin flip, tilted 4:1 to the group with fewer finished participants once it is 2 or more behind.
+  // (Not simply the smaller group: people who start at the same time see the same counts and would all get the same one.)
+  if (STUDY.endpoint && !PREVIEW) {
     try {
       const c = new AbortController(); setTimeout(() => c.abort(), 4000);
       const r = await (await fetch(STUDY.endpoint + "?action=group", {signal: c.signal})).json();
-      if (r.group === "A" || r.group === "B") return r.group;
+      if (Number.isFinite(r.A) && Number.isFinite(r.B)) { const d = r.A - r.B; return Math.random() < (Math.abs(d) < 2 ? 0.5 : d < 0 ? 0.8 : 0.2) ? "A" : "B"; }
     } catch (e) {}
   }
   return Math.random() < 0.5 ? "A" : "B";
