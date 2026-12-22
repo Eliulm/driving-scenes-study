@@ -16,6 +16,7 @@ p{margin:0 0 16px}
 .tiny{font-size:12px;color:#999}
 a.lk{color:#666;cursor:pointer;text-decoration:underline}
 button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:4px;padding:8px 22px;cursor:pointer}
+#go{scroll-margin-bottom:40px}
 button.main{background:#000;color:#fff}
 button:disabled{opacity:.3;cursor:default}
 .def b,.def span{display:block}
@@ -59,7 +60,7 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <main id="app"><p>…</p></main>
 <div id="zoom"><img alt=""></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1623"></script>
+<script src="config.js?v=20261222-1628"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
@@ -70,7 +71,7 @@ const TXT = {
   s1: "Certainly normal", s2: "Probably normal", s3: "Possibly normal",
   s4: "Possibly a corner case", s5: "Probably a corner case", s6: "Certainly a corner case",
   question: "Is this a corner case?",
-  start: "Start", cont: "Continue", next: "Next", finish: "Finish",
+  start: "Start", ok: "OK", cont: "Continue", next: "Next", finish: "Finish",
   small: "This study needs a large screen. Please open this link on a laptop or desktop computer.",
   w1: "You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.",
   w2: "The study takes about 15 minutes. Please use a laptop or desktop computer.",
@@ -209,21 +210,27 @@ function about() {
   F.forEach(k => document.getElementById(k).onchange = () => document.getElementById("go").disabled = F.some(f => !document.getElementById(f).value));
   on("go", () => { F.forEach(k => part[k] = document.getElementById(k).value); intro(); });
 }
+// one step at a time: text + OK -> the video plays -> once it has played through, the closing text + Continue
 function intro() {
-  show(`<p>${T("i1")}</p>
-    <div class="wide vid loading">${wheel()}<video id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video></div>
-    <p class="small" style="margin-top:8px;text-align:center"><a class="lk" id="again">${T("again")}</a></p>
-    <p>${T("i2")}</p>${btn("go", T("cont"), true)}`);
-  const v = document.getElementById("vid"), go = document.getElementById("go");
-  const wait = x => busy(v.parentNode, x), free = () => { go.disabled = false; };
+  show(`<p>${T("i1")}</p><div id="s1">${btn("ok1", T("ok"))}</div>
+    <div id="s2" hidden><div class="wide vid loading">${wheel()}<video id="vid" src="${STUDY.intro.video}" poster="${STUDY.intro.poster}" muted playsinline preload="auto"></video></div></div>
+    <div id="s3" hidden><p class="small" style="margin-top:8px;text-align:center"><a class="lk" id="again">${T("again")}</a></p>
+    <p>${T("i2")}</p>${btn("go", T("cont"))}</div>`);
+  const v = document.getElementById("vid"), s3 = document.getElementById("s3");
+  const wait = x => busy(v.parentNode, x);
+  const free = () => { if (!s3.hidden) return; s3.hidden = false; document.getElementById("go").scrollIntoView({block: "nearest", behavior: "smooth"}); };
   const start = () => { v.currentTime = 0; v.play().catch(e => { if (e.name === "NotAllowedError") { wait(false); v.controls = true; } }); };
   let t20 = null;
-  v.onplaying = () => { wait(false); t20 = t20 || setTimeout(free, 20000); };
+  v.onplaying = () => { wait(false); t20 = t20 || setTimeout(free, 25000); };
   v.onwaiting = () => wait(true);
   v.onended = () => { wait(false); free(); part.intro_watched = true; };
   v.onerror = () => { wait(false); free(); part.intro_error = true; };
-  setTimeout(free, 60000);  // never block for good if the video does not load
-  on("again", start); on("go", introMoment); wait(true); start();
+  on("ok1", () => {
+    document.getElementById("s1").hidden = true; document.getElementById("s2").hidden = false;
+    if (v.error) return v.onerror();
+    wait(true); start(); setTimeout(free, 60000);  // never block for good if the video does not load
+  });
+  on("again", start); on("go", introMoment);
 }
 function introMoment() {
   const st = newStat();
