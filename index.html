@@ -46,8 +46,6 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 .right{text-align:right;margin-top:24px}
 #zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:5}
 #zoom img{max-width:96vw;max-height:94vh}
-#defbox{position:fixed;inset:0;background:#fff;display:none;overflow:auto;z-index:5}
-#defbox div{max-width:760px;margin:0 auto;padding:48px 16px}
 #lang{position:fixed;top:10px;right:14px;z-index:6;font-size:14px;color:#999;background:#fff;border-radius:4px;padding:1px 4px}
 #lang button{border:0;background:none;padding:2px 5px;font-size:14px;color:#666;text-decoration:underline}
 #lang button.on{color:#000;font-weight:600;text-decoration:none;cursor:default}
@@ -62,9 +60,8 @@ select,textarea{font:inherit;width:100%;padding:6px;border:1px solid #999;border
 <main id="app"><p>…</p></main>
 <div id="lang"><button data-l="de" lang="de">Deutsch</button>|<button data-l="en" lang="en">English</button></div>
 <div id="zoom"><img alt=""></div>
-<div id="defbox"><div><p id="deftext"></p><button class="main" onclick="document.getElementById('defbox').style.display='none'"><span data-t="back" data-a="[]"></span></button></div></div>
 <div class="preview" id="pv">Test version: <a data-g="A">group A</a>·<a data-g="B">group B</a>·<a id="rs">restart</a> · answers are marked as test</div>
-<script src="config.js?v=20261222-1604"></script>
+<script src="config.js?v=20261222-1610"></script>
 <script>
 {
 // every visible text: [English, German]. English group texts = the model prompts (A: p01, B: p20 definition); German = translation of them.
@@ -72,12 +69,12 @@ const TXT = {
   title: ["Driving scenes", "Fahrszenen"], loading: ["Loading", "Wird geladen"],
   defA: ["A corner case is an unusual driving situation that occurs in fewer than 1 out of 10 cases.",
          "Ein Corner Case ist eine ungewöhnliche Fahrsituation, die in weniger als 1 von 10 Fällen vorkommt."],
-  defB: ["A corner case is any driving situation that is not a nominal, perfectly ordinary driving scene. Even the slightest deviation from normal driving counts as a corner case. Examples of corner cases are: an animal on or next to the road; a pedestrian or cyclist doing something unexpected, such as crossing outside a crosswalk; an object, debris or a large puddle on the lane; a vehicle stopped, broken down or parked where it blocks the way; road works, cones or a closed lane; an accident or an emergency vehicle with flashing lights; a person directing traffic by hand; a vehicle driving the wrong way or running a red light; an unusual vehicle or an oversized load; a camera view blocked by dirt, rain drops or strong glare. Not corner cases are ordinary scenes such as: following other cars in normal traffic, waiting at a red light, ordinary lane changes and turns, cars parked properly at the curb, and pedestrians walking on the sidewalk or crossing at a crosswalk on green.",
-         "Ein Corner Case ist jede Fahrsituation, die keine normale, ganz gewöhnliche Fahrszene ist. Schon die kleinste Abweichung vom normalen Fahren zählt als Corner Case. Beispiele für Corner Cases sind: ein Tier auf oder neben der Straße; ein Fußgänger oder Radfahrer, der etwas Unerwartetes tut, zum Beispiel die Straße abseits eines Fußgängerüberwegs überquert; ein Gegenstand, Trümmerteile oder eine große Pfütze auf der Fahrspur; ein Fahrzeug, das so hält, liegen geblieben ist oder parkt, dass es den Weg versperrt; Bauarbeiten, Leitkegel oder eine gesperrte Fahrspur; ein Unfall oder ein Einsatzfahrzeug mit Blaulicht oder anderen Blinklichtern; eine Person, die den Verkehr von Hand regelt; ein Fahrzeug, das in die falsche Richtung oder über eine rote Ampel fährt; ein ungewöhnliches Fahrzeug oder eine übergroße Ladung; eine Kamerasicht, die durch Schmutz, Regentropfen oder starke Blendung verdeckt ist. Keine Corner Cases sind gewöhnliche Szenen wie: anderen Autos im normalen Verkehr folgen, an einer roten Ampel warten, gewöhnliche Spurwechsel und Abbiegevorgänge, ordnungsgemäß am Straßenrand geparkte Autos sowie Fußgänger, die auf dem Gehweg gehen oder bei Grün einen Fußgängerüberweg überqueren."],
+  defB: ["A corner case is a situation outside everyday driving: it is rare, and unusual even for an experienced driver.",
+         "Ein Corner Case ist eine Situation abseits des normalen Fahralltags: Sie ist selten und selbst für erfahrene Autofahrer ungewöhnlich."],
   s1: ["Certainly normal", "Mit Sicherheit normal"], s2: ["Probably normal", "Wahrscheinlich normal"], s3: ["Possibly normal", "Möglicherweise normal"],
   s4: ["Possibly a corner case", "Möglicherweise ein Corner Case"], s5: ["Probably a corner case", "Wahrscheinlich ein Corner Case"], s6: ["Certainly a corner case", "Mit Sicherheit ein Corner Case"],
   question: ["Is this a corner case?", "Ist das ein Corner Case?"],
-  start: ["Start", "Start"], cont: ["Continue", "Weiter"], next: ["Next", "Weiter"], back: ["Back", "Zurück"], finish: ["Finish", "Fertig"],
+  start: ["Start", "Start"], cont: ["Continue", "Weiter"], next: ["Next", "Weiter"], finish: ["Finish", "Fertig"],
   small: ["This study needs a large screen. Please open this link on a laptop or desktop computer.", "Diese Studie braucht einen großen Bildschirm. Bitte öffnen Sie den Link auf einem Laptop oder Desktop-Computer."],
   w1: ["You will see short scenes recorded by self-driving cars in their day-to-day operation. Your task is to judge each scene.", "Sie sehen kurze Szenen, die selbstfahrende Autos im täglichen Betrieb aufgenommen haben. Ihre Aufgabe ist es, jede Szene einzuschätzen."],
   w2: ["The study takes about 15 minutes. Please use a laptop or desktop computer.", "Die Studie dauert etwa 15 Minuten. Bitte nutzen Sie einen Laptop oder Desktop-Computer."],
@@ -98,7 +95,6 @@ const TXT = {
   see: ["See examples", "Beispiele ansehen"], ex: ["Example {0} of {1}", "Beispiel {0} von {1}"], isc: ["Corner case", "Corner Case"], notc: ["Not a corner case", "Kein Corner Case"],
   p1: ["Let's start with two practice scenes.", "Zum Einstieg gibt es zwei Übungsszenen."], prac: ["Practice {0} / {1}", "Übung {0} / {1}"],
   r1: ["That was the practice. Now the real scenes start.", "Das war die Übung. Jetzt geht es mit den eigentlichen Szenen los."],
-  def: ["definition", "Definition"],
   cmt: ["Was anything unclear or hard to see? (optional)", "War etwas unklar oder schwer zu erkennen? (freiwillig)"],
   sending: ["Sending your answers…", "Ihre Antworten werden gesendet …"], thanks: ["Thank you.", "Vielen Dank."],
   saved: ["Your answers have been saved. You can close this page.", "Ihre Antworten wurden gespeichert. Sie können diese Seite schließen."],
@@ -280,19 +276,18 @@ function ready() {
 function trial(list, n, phase, done) {
   const id = list[n], st = newStat(), sw0 = SWITCHES; let t0 = null;
   const count = phase === "test" ? `${n + 1} / ${list.length}` : T("prac", n + 1, list.length);
-  show(`<div class="top"><span>${count}</span>${G === "B" ? '<a class="lk" id="def">' + T("def") + '</a>' : ""}</div>${player(id)}
-    ${G === "A" ? `<p class="small" style="margin-top:12px;text-align:center">${T("defA")}</p>` : ""}
+  show(`<div class="top"><span>${count}</span></div>${player(id)}
+    <p class="small" style="margin-top:12px;text-align:center">${T("def" + G)}</p>
     <div class="q">${T("question")}</div>
     <div class="scale">${[1, 2, 3, 4, 5, 6].map(i => `<button data-v="${i}" disabled>${T("s" + i)}</button>`).join("")}</div>`);
   const keys = play(id, st);
   st.ready.then(() => { if (!app.contains(sc[0])) return; sc.forEach(b => b.disabled = false); t0 = performance.now(); preload(list[n + 1]); });
   const sc = [...app.querySelectorAll(".scale button")];
-  if (G === "B") on("def", () => { st.def = (st.def || 0) + 1; document.getElementById("deftext").innerHTML = T("defB"); document.getElementById("defbox").style.display = "block"; });
   let answered = false;
   const pick = v => {
     if (answered || t0 === null) return; answered = true;
     app.querySelector(`.scale button[data-v="${v}"]`).classList.add("sel");
-    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, missing: st.missing, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), def: st.def || 0, lang: LANG, lang_sw: SWITCHES - sw0});
+    log.push({clip: id, phase, pos: n, rating: v, rt_ms: Math.round(performance.now() - t0), load_ms: st.load_ms, missing: st.missing, zooms: st.zooms, stops: st.stops, seen: st.seen.join(""), lang: LANG, lang_sw: SWITCHES - sw0});
     save();
     if (phase === "test" && (n + 1) % 10 === 0) post(false);  // partial copy, in case the run is abandoned
     setTimeout(() => n + 1 < list.length ? trial(list, n + 1, phase, done) : done(), 250);
